@@ -176,6 +176,18 @@ export default function AdminPanel() {
     loadData()
   }
 
+  async function unrejectReportCard(reportCardId: string) {
+    await supabase
+      .from('report_cards')
+      .update({
+        status: 'pending',
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', reportCardId)
+
+    loadData()
+  }
+
   async function sendReportCard(reportCardId: string) {
     // Fetch the report card with evaluation details
     const { data: reportCard } = await supabase
@@ -931,6 +943,14 @@ export default function AdminPanel() {
                               Amend
                             </button>
                           )}
+                          {rc.status === 'rejected' && (
+                            <button
+                              onClick={() => unrejectReportCard(rc.id)}
+                              className="text-blue-600 hover:text-blue-900 mr-3"
+                            >
+                              Return to Review
+                            </button>
+                          )}
                           {rc.status === 'approved' && !rc.sent_to_parents && (
                             <button
                               onClick={() => sendReportCard(rc.id)}
@@ -1012,6 +1032,14 @@ export default function AdminPanel() {
                             className="w-full py-2.5 px-4 bg-orange-50 text-orange-600 text-sm font-medium rounded hover:bg-orange-100 min-h-[44px]"
                           >
                             Amend
+                          </button>
+                        )}
+                        {rc.status === 'rejected' && (
+                          <button
+                            onClick={() => unrejectReportCard(rc.id)}
+                            className="w-full py-2.5 px-4 bg-blue-50 text-blue-600 text-sm font-medium rounded hover:bg-blue-100 min-h-[44px]"
+                          >
+                            Return to Review
                           </button>
                         )}
                         {rc.status === 'approved' && !rc.sent_to_parents && (
