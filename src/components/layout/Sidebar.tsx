@@ -20,9 +20,9 @@ export default function Sidebar() {
   return (
     <>
       {/* Mobile Header */}
-      <div className="lg:hidden fixed top-0 left-0 right-0 bg-gray-950 border-b-2 border-freestyle-red shadow-lg z-50">
-        <div className="flex items-center justify-between py-5 px-4">
-          <h1 className="text-lg font-bold text-white">Freestyle Coach Platform</h1>
+      <div className="fixed left-0 right-0 top-0 z-50 border-b border-white/10 bg-slate-950 shadow-lg shadow-slate-950/10 lg:hidden">
+        <div className="flex items-center justify-between px-4 py-4">
+          <h1 className="text-base font-bold tracking-tight text-white">Freestyle <span className="text-freestyle-red">Coach</span></h1>
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             className="p-2 rounded-lg hover:bg-white/10 text-white"
@@ -109,24 +109,24 @@ export default function Sidebar() {
       </div>
 
       {/* Desktop Sidebar */}
-      <div className="hidden lg:flex w-64 bg-gray-900 flex-col h-screen">
+      <div className="hidden h-screen w-[260px] flex-col bg-slate-950 lg:flex">
         {/* Logo/Header */}
-        <div className="p-6 border-b border-freestyle-red/30">
-          <h1 className="text-xl font-bold text-white">Freestyle Coach Platform</h1>
-          <p className="text-sm text-gray-400 mt-1">Coach Portal</p>
+        <div className="border-b border-white/10 px-6 py-7">
+          <h1 className="text-xl font-bold tracking-tight text-white">Freestyle <span className="text-freestyle-red">Coach</span></h1>
+          <p className="mt-1.5 text-xs font-medium uppercase tracking-[0.16em] text-slate-400">Development workspace</p>
         </div>
 
         {/* Navigation */}
-        <nav className="flex-1 p-4 space-y-1">
+        <nav className="flex-1 space-y-1.5 p-4">
           {navItems.map((item) => (
             <NavLink
               key={item.path}
               to={item.path}
               className={({ isActive }) =>
-                `flex items-center px-4 py-3 rounded-lg transition-colors ${
+                `flex items-center rounded-xl px-4 py-3 transition-colors ${
                   isActive
-                    ? 'bg-freestyle-red/20 text-freestyle-red font-medium'
-                    : 'text-gray-300 hover:bg-gray-800 hover:text-white'
+                    ? 'bg-white/10 text-white font-semibold shadow-inner'
+                    : 'text-slate-400 hover:bg-white/5 hover:text-white'
                 }`
               }
             >
@@ -140,10 +140,10 @@ export default function Sidebar() {
                 key={item.path}
                 to={item.path}
                 className={({ isActive }) =>
-                  `flex items-center px-4 py-3 rounded-lg transition-colors ${
+                  `flex items-center rounded-xl px-4 py-3 transition-colors ${
                     isActive
-                      ? 'bg-freestyle-red/20 text-freestyle-red font-medium'
-                      : 'text-gray-300 hover:bg-gray-800 hover:text-white'
+                      ? 'bg-white/10 text-white font-semibold shadow-inner'
+                      : 'text-slate-400 hover:bg-white/5 hover:text-white'
                   }`
                 }
               >

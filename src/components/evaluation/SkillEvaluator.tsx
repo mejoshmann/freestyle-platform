@@ -111,6 +111,19 @@ export default function SkillEvaluator({
     onSave(evaluatedScores, notes, groupName, categoryNotes)
   }, [scores, notes, groupName, categoryNotes, onSave])
 
+  const handleRedo = useCallback(() => {
+    if (!window.confirm('Clear this evaluation and start over? This only clears the unsaved form.')) return
+    setScores(skills.map(skill => ({
+      skill_id: skill.id,
+      skill_name: skill.name,
+      score: isToggleSkill(skill) ? null : 0,
+      notes: '',
+    })))
+    setNotes('')
+    setGroupName('')
+    setCategoryNotes({})
+  }, [skills])
+
 
 
   const handleCaptureMedia = useCallback(async (file: File) => {
@@ -181,6 +194,15 @@ export default function SkillEvaluator({
         onClose={onCancel}
         isEdit={!!evaluationId}
       />
+
+      {!evaluationId && (
+        <div className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+          <p className="text-sm text-slate-600">Review the scores and notes before saving.</p>
+          <button type="button" onClick={handleRedo} className="shrink-0 rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 transition hover:bg-white hover:text-freestyle-red">
+            Redo evaluation
+          </button>
+        </div>
+      )}
 
       {/* Media Gallery */}
       <div className="mb-4">

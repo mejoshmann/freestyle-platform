@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
 import CSVImport from '../components/import/CSVImport'
+import SeasonManager from '../components/admin/SeasonManager'
 import { generateReportCardPDF } from '../components/report/ReportCardPDF'
 import { sendReportCardEmail } from '../lib/email'
 import { fundamentalzTemplates, freestylerzTemplates } from '../data/defaultTemplates'
@@ -61,7 +62,7 @@ interface ReportCard {
 export default function AdminPanel() {
   const { coach } = useAuth()
   const navigate = useNavigate()
-  const [activeTab, setActiveTab] = useState<'athletes' | 'coaches' | 'import' | 'report-cards' | 'evaluations'>('import')
+  const [activeTab, setActiveTab] = useState<'athletes' | 'coaches' | 'import' | 'report-cards' | 'evaluations' | 'seasons'>('import')
   const [athletes, setAthletes] = useState<Athlete[]>([])
   const [coaches, setCoaches] = useState<Coach[]>([])
   const [reportCards, setReportCards] = useState<ReportCard[]>([])
@@ -551,8 +552,20 @@ export default function AdminPanel() {
             >
               Evaluations ({evaluations.length})
             </button>
+            <button
+              onClick={() => setActiveTab('seasons')}
+              className={`py-2 px-1 border-b-2 font-medium text-sm whitespace-nowrap ${
+                activeTab === 'seasons'
+                  ? 'border-blue-500 text-blue-600'
+                  : 'border-transparent text-gray-500 hover:text-gray-700'
+              }`}
+            >
+              Seasons
+            </button>
           </nav>
         </div>
+
+        {activeTab === 'seasons' && <SeasonManager />}
 
         {/* Import Tab */}
         {activeTab === 'import' && (

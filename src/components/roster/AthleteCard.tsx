@@ -14,7 +14,7 @@ interface AthleteCardProps {
 export default function AthleteCard({ name, imageUrl, hasReport, stats, onClick, onDelete }: AthleteCardProps) {
   return (
     <div 
-      className="bg-white rounded-2xl shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all duration-200 overflow-hidden active:scale-[0.98] group"
+      className="group overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg active:scale-[0.98]"
     >
       <div className="flex items-center p-3 sm:p-4">
         <div 
@@ -28,8 +28,8 @@ export default function AthleteCard({ name, imageUrl, hasReport, stats, onClick,
               className="h-12 w-12 sm:h-16 sm:w-16 rounded-full object-cover"
             />
           ) : (
-            <div className="h-12 w-12 sm:h-16 sm:w-16 rounded-full bg-gray-100 flex items-center justify-center">
-              <span className="text-xl sm:text-2xl text-gray-500">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 sm:h-14 sm:w-14">
+              <span className="text-xl font-semibold text-slate-500 sm:text-2xl">
                 {name.charAt(0).toUpperCase()}
               </span>
             </div>
@@ -40,7 +40,7 @@ export default function AthleteCard({ name, imageUrl, hasReport, stats, onClick,
           className="ml-3 sm:ml-4 flex-1 min-w-0 cursor-pointer"
         >
           <div className="flex items-center gap-1.5">
-            <h3 className="text-base sm:text-lg font-medium text-gray-900 truncate">{name}</h3>
+            <h3 className="truncate text-base font-semibold tracking-tight text-slate-900 sm:text-lg">{name}</h3>
             {hasReport && (
               <svg className="w-5 h-5 text-green-600 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
                 <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />

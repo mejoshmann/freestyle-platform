@@ -7,9 +7,9 @@ interface LayoutProps {
 
 export default function Layout({ children }: LayoutProps) {
   return (
-    <div className="flex h-screen bg-gray-50 overflow-hidden">
+    <div className="flex h-screen overflow-hidden bg-slate-50">
       <Sidebar />
-      <main className="flex-1 overflow-y-auto overflow-x-hidden min-h-screen pt-20 lg:pt-0 bg-slate-50">
+      <main className="min-h-screen flex-1 overflow-y-auto overflow-x-hidden bg-slate-50 pt-20 lg:pt-0">
         {children}
       </main>
     </div>

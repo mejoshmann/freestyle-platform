@@ -17,6 +17,13 @@ interface MetricsSet {
   skills: Skill[]
 }
 
+interface LessonChoice {
+  id: string
+  season_id: string
+  lesson_number: number
+  lesson_date: string
+}
+
 export default function Roster() {
   const { coach } = useAuth()
   const navigate = useNavigate()
@@ -35,6 +42,9 @@ export default function Roster() {
   const [mediaAthlete, setMediaAthlete] = useState<Athlete | null>(null)
   const [mediaRefreshKey] = useState(0)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [activeSeasonName, setActiveSeasonName] = useState('')
+  const [availableLessons, setAvailableLessons] = useState<LessonChoice[]>([])
+  const [selectedLessonId, setSelectedLessonId] = useState('')
   
   
   // View mode: 'my roster' or 'all athletes'
@@ -57,6 +67,36 @@ export default function Roster() {
     if (!coach) {
       setLoading(false)
       return
+    }
+
+    // Load the most recently created non-archived season and its numbered lessons.
+    // This is additive: if the migration has not been applied, legacy evaluations
+    // can still be saved without a lesson association.
+    const { data: seasonsData, error: seasonsError } = await supabase
+      .from('seasons')
+      .select('id, name')
+      .eq('is_archived', false)
+      .order('created_at', { ascending: false })
+      .limit(1)
+    if (!seasonsError && seasonsData?.[0]) {
+      const activeSeason = seasonsData[0]
+      setActiveSeasonName(activeSeason.name)
+      const { data: lessonsData } = await supabase
+        .from('season_lessons')
+        .select('id, season_id, lesson_number, lesson_date')
+        .eq('season_id', activeSeason.id)
+        .order('lesson_number')
+      const seasonLessons = lessonsData || []
+      setAvailableLessons(seasonLessons)
+      setSelectedLessonId((current) => {
+        if (current && seasonLessons.some((lesson) => lesson.id === current)) return current
+        const today = new Date().toISOString().slice(0, 10)
+        return seasonLessons.find((lesson) => lesson.lesson_date >= today)?.id || seasonLessons.at(-1)?.id || ''
+      })
+    } else {
+      setActiveSeasonName('')
+      setAvailableLessons([])
+      setSelectedLessonId('')
     }
 
     // Load ALL athletes (master list for all coaches)
@@ -128,7 +168,8 @@ export default function Roster() {
         notes,
         group_name: groupName || null,
         category_notes: categoryNotes || null,
-        program_type: selectedProgramType
+        program_type: selectedProgramType,
+        ...(selectedLessonId ? { season_lesson_id: selectedLessonId } : {})
       }
 
       const { data: evaluationData, error } = await supabase.from('evaluations').insert(insertData).select()
@@ -377,6 +418,23 @@ export default function Roster() {
               </div>
             </div>
           </div>
+
+          {activeSeasonName && availableLessons.length > 0 && (
+            <div className="mb-5 flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200/80 bg-white px-4 py-3 shadow-sm">
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Current season</p>
+                <p className="mt-0.5 truncate font-semibold text-slate-900">{activeSeasonName}</p>
+              </div>
+              <label className="flex items-center gap-2 text-sm font-medium text-slate-600">
+                Lesson
+                <select value={selectedLessonId} onChange={(event) => setSelectedLessonId(event.target.value)} className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 font-semibold text-slate-900 outline-none focus:border-freestyle-red focus:ring-4 focus:ring-red-100">
+                  {availableLessons.map((lesson) => (
+                    <option key={lesson.id} value={lesson.id}>Evaluation {lesson.lesson_number} · {new Date(`${lesson.lesson_date}T12:00:00`).toLocaleDateString()}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          )}
 
           {/* Filter bar */}
           <div className="flex flex-wrap gap-3 items-center">
