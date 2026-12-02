@@ -150,21 +150,21 @@ export default function Dashboard() {
 
   return (
     <div className="mx-auto max-w-[1500px] space-y-7 p-5 sm:p-7 lg:p-10">
-      {/* Greeting + Date */}
-      <div className="flex flex-wrap items-end justify-between gap-4 pt-1">
-        <div>
-        <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-freestyle-red">Coach workspace</p>
-        <h1 className="text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">
-          {greeting}{coach?.full_name ? `, ` : ''}{coach?.full_name ? <span className="text-freestyle-red">{coach.full_name}</span> : ''}
-        </h1>
-        <p className="mt-2 text-sm font-medium text-slate-500">{formatDate()}</p>
+      <div className="flex flex-col gap-7">
+        <div className="order-1 flex flex-wrap items-end justify-between gap-4 pt-1">
+          <div>
+            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-freestyle-red">Coach workspace</p>
+            <h1 className="text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">
+              {greeting}{coach?.full_name ? `, ` : ''}{coach?.full_name ? <span className="text-freestyle-red">{coach.full_name}</span> : ''}
+            </h1>
+            <p className="mt-2 text-sm font-medium text-slate-500">{formatDate()}</p>
+          </div>
+          <button onClick={() => navigate('/roster')} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-freestyle-red px-5 text-sm font-semibold text-white shadow-lg shadow-red-900/15 transition hover:-translate-y-0.5 hover:bg-red-600">
+            Start an evaluation <span aria-hidden="true">→</span>
+          </button>
         </div>
-        <button onClick={() => navigate('/roster')} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-freestyle-red px-5 text-sm font-semibold text-white shadow-lg shadow-red-900/15 transition hover:-translate-y-0.5 hover:bg-red-600">
-          Start an evaluation <span aria-hidden="true">→</span>
-        </button>
+        <div className="order-2"><SnowReport /></div>
       </div>
-
-      <SnowReport />
 
       {/* Stats Overview */}
       <div>

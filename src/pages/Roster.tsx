@@ -8,7 +8,7 @@ import AthleteCard from '../components/roster/AthleteCard'
 import SkillEvaluator from '../components/evaluation/SkillEvaluator'
 import MediaGallery from '../components/media/MediaGallery'
 // import { uploadAthleteMedia } from '../lib/media' // Media upload temporarily disabled
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 
 interface MetricsSet {
   id: string
@@ -27,6 +27,7 @@ interface LessonChoice {
 export default function Roster() {
   const { coach } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
   const [athletes, setAthletes] = useState<Athlete[]>([])
   const [evaluationCounts, setEvaluationCounts] = useState<Record<string, number>>({})
   const [selectedAthlete, setSelectedAthlete] = useState<Athlete | null>(null)
@@ -150,6 +151,18 @@ export default function Roster() {
   useEffect(() => {
     loadData()
   }, [coach])
+
+  // The athlete history page can send coaches back here to start a new evaluation
+  // through the existing program and metrics selection flow.
+  useEffect(() => {
+    const athleteId = (location.state as { startEvaluationFor?: string } | null)?.startEvaluationFor
+    if (!athleteId || loading) return
+    const target = athletes.find((athlete) => athlete.id === athleteId)
+    if (!target) return
+    setSelectedAthlete(target)
+    setShowProgramSelector(true)
+    navigate(location.pathname, { replace: true, state: null })
+  }, [location.key, location.state, location.pathname, navigate, loading, athletes])
 
   async function handleSaveEvaluation(
     scores: { skill_id: string; skill_name: string; score: number | string | null }[], 
@@ -331,8 +344,7 @@ export default function Roster() {
           hasReport={evalCount > 0}
           stats={stats}
           onClick={() => {
-            setSelectedAthlete(athlete)
-            setShowProgramSelector(true)
+            navigate(`/evaluations/${athlete.id}`)
           }}
           onDelete={viewMode === 'my roster' ? () => setShowDeleteConfirm(athlete.id) : undefined}
         />

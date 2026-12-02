@@ -10,6 +10,7 @@ import AdminPanel from './pages/AdminPanel'
 import AddAthletes from './pages/AddAthletes'
 import ImportAthletes from './pages/ImportAthletes'
 import Settings from './pages/Settings'
+import CoachSchedule from './pages/CoachSchedule'
 import LoadingSpinner from './components/common/LoadingSpinner'
 import './App.css'
 
@@ -32,6 +33,7 @@ function AppContent() {
             <Routes>
               <Route path="/" element={<Dashboard />} />
               <Route path="/roster" element={<Roster />} />
+              <Route path="/schedule" element={<CoachSchedule />} />
               <Route path="/admin" element={<AdminPanel />} />
               <Route path="/evaluations/:athleteId" element={<Evaluations />} />
               <Route path="/add-athletes" element={<AddAthletes />} />

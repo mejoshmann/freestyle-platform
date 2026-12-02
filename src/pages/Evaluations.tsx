@@ -50,6 +50,7 @@ export default function Evaluations() {
       .select('*')
       .eq('athlete_id', athleteId)
       .eq('coach_id', coach.id)
+      .order('created_at', { ascending: false })
 
     if (evaluationsData) setEvaluations(evaluationsData)
     setLoading(false)
@@ -116,6 +117,11 @@ export default function Evaluations() {
     return templates.map(t => ({ id: t.name.toLowerCase().replace(/\s+/g, '-'), name: t.name, skills: t.skills }))
   }
 
+  function startEvaluation() {
+    if (!athleteId) return
+    navigate('/roster', { state: { startEvaluationFor: athleteId } })
+  }
+
   if (loading) {
     return (
       <div className="p-8">
@@ -136,17 +142,23 @@ export default function Evaluations() {
     <div className="p-4 sm:p-8">
       <div className="max-w-4xl mx-auto">
         {/* Header */}
-        <div className="flex justify-between items-center mb-6">
+        <div className="flex justify-between items-center gap-3 mb-6">
           <div>
             <h2 className="text-2xl font-bold tracking-tight text-gray-900">{athlete.full_name}</h2>
             <p className="text-gray-500 text-sm">
               {evaluations.length} evaluation{evaluations.length !== 1 ? 's' : ''}
             </p>
           </div>
-          <div className="flex space-x-3">
+          <div className="flex items-center gap-2">
+            <button
+              onClick={startEvaluation}
+              className="min-h-11 rounded-xl bg-freestyle-red px-4 py-2 font-semibold text-white shadow-sm hover:bg-red-700"
+            >
+              Start evaluation
+            </button>
             <button
               onClick={() => navigate('/roster')}
-              className="py-2 px-4 border border-gray-300 text-gray-700 rounded hover:bg-gray-50"
+              className="hidden sm:block py-2 px-4 border border-gray-300 text-gray-700 rounded hover:bg-gray-50"
             >
               Back to Roster
             </button>
@@ -162,12 +174,13 @@ export default function Evaluations() {
         {/* Evaluations List */}
         {evaluations.length === 0 ? (
           <div className="text-center py-12 bg-white rounded-xl shadow">
-            <p className="text-gray-400 lg:text-gray-500">No evaluations yet.</p>
+            <p className="text-gray-600 font-medium">No evaluations yet</p>
+            <p className="mt-1 text-sm text-gray-500">Start an evaluation to add the first one to {athlete.full_name}’s history.</p>
             <button
-              onClick={() => navigate('/roster')}
-              className="mt-4 py-2 px-4 bg-blue-600 text-white rounded hover:bg-blue-700"
+              onClick={startEvaluation}
+              className="mt-5 min-h-12 rounded-xl bg-freestyle-red px-6 py-3 font-semibold text-white hover:bg-red-700"
             >
-              Create Evaluation
+              Start evaluation
             </button>
           </div>
         ) : (

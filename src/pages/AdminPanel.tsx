@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
 import CSVImport from '../components/import/CSVImport'
 import SeasonManager from '../components/admin/SeasonManager'
+import Schedule from './Schedule'
 import { generateReportCardPDF } from '../components/report/ReportCardPDF'
 import { sendReportCardEmail } from '../lib/email'
 import { fundamentalzTemplates, freestylerzTemplates } from '../data/defaultTemplates'
@@ -62,7 +63,7 @@ interface ReportCard {
 export default function AdminPanel() {
   const { coach } = useAuth()
   const navigate = useNavigate()
-  const [activeTab, setActiveTab] = useState<'athletes' | 'coaches' | 'import' | 'report-cards' | 'evaluations' | 'seasons'>('import')
+  const [activeTab, setActiveTab] = useState<'athletes' | 'coaches' | 'import' | 'report-cards' | 'evaluations' | 'seasons' | 'schedule'>('import')
   const [athletes, setAthletes] = useState<Athlete[]>([])
   const [coaches, setCoaches] = useState<Coach[]>([])
   const [reportCards, setReportCards] = useState<ReportCard[]>([])
@@ -497,7 +498,7 @@ export default function AdminPanel() {
     <div className="p-4 sm:p-8">
       <div className="max-w-7xl mx-auto">
         <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-2">Admin Panel</h1>
-        <p className="text-gray-500 mb-6">Manage athletes, coaches, and system settings</p>
+        <p className="text-gray-500 mb-6">Manage athletes, coaches, schedules, and system settings</p>
 
         {/* Tabs */}
         <div className="border-b border-gray-200 mb-6">
@@ -562,10 +563,21 @@ export default function AdminPanel() {
             >
               Seasons
             </button>
+            <button
+              onClick={() => setActiveTab('schedule')}
+              className={`py-2 px-1 border-b-2 font-medium text-sm whitespace-nowrap ${
+                activeTab === 'schedule'
+                  ? 'border-blue-500 text-blue-600'
+                  : 'border-transparent text-gray-500 hover:text-gray-700'
+              }`}
+            >
+              Schedule
+            </button>
           </nav>
         </div>
 
         {activeTab === 'seasons' && <SeasonManager />}
+        {activeTab === 'schedule' && <Schedule embedded coaches={coaches} />}
 
         {/* Import Tab */}
         {activeTab === 'import' && (
