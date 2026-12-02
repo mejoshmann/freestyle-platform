@@ -66,6 +66,8 @@ export default function AdminPanel() {
   const [activeTab, setActiveTab] = useState<'athletes' | 'coaches' | 'import' | 'report-cards' | 'evaluations' | 'seasons' | 'schedule'>('import')
   const [athletes, setAthletes] = useState<Athlete[]>([])
   const [coaches, setCoaches] = useState<Coach[]>([])
+  const [updatingAdminCoachId, setUpdatingAdminCoachId] = useState<string | null>(null)
+  const [adminRoleNotice, setAdminRoleNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
   const [reportCards, setReportCards] = useState<ReportCard[]>([])
   const [evaluations, setEvaluations] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
@@ -409,12 +411,24 @@ export default function AdminPanel() {
   }
 
   async function toggleAdminStatus(coachId: string, currentStatus: boolean) {
-    await supabase
-      .from('coaches')
-      .update({ is_admin: !currentStatus })
-      .eq('id', coachId)
-    
-    loadData()
+    if (updatingAdminCoachId) return
+    setUpdatingAdminCoachId(coachId)
+    setAdminRoleNotice(null)
+    try {
+      const { data, error } = await supabase
+        .from('coaches')
+        .update({ is_admin: !currentStatus })
+        .eq('id', coachId)
+        .select('id, is_admin')
+        .single()
+      if (error) throw error
+      setCoaches((current) => current.map((item) => item.id === coachId ? { ...item, is_admin: data.is_admin } : item))
+      setAdminRoleNotice({ type: 'success', text: `${coaches.find((item) => item.id === coachId)?.full_name || 'Coach'} is ${data.is_admin ? 'now an admin' : 'no longer an admin'}. Their permissions update when they sign in again.` })
+    } catch (error) {
+      setAdminRoleNotice({ type: 'error', text: error instanceof Error ? error.message : 'Could not update admin privileges.' })
+    } finally {
+      setUpdatingAdminCoachId(null)
+    }
   }
 
   async function deleteAthlete(athleteId: string) {
@@ -742,6 +756,7 @@ export default function AdminPanel() {
         {/* Coaches Tab */}
         {activeTab === 'coaches' && (
           <div>
+            {adminRoleNotice && <p role="status" className={`mb-4 rounded-lg border px-4 py-3 text-sm ${adminRoleNotice.type === 'success' ? 'border-green-200 bg-green-50 text-green-800' : 'border-red-200 bg-red-50 text-red-800'}`}>{adminRoleNotice.text}</p>}
             {loading ? (
               <div className="text-center py-8">Loading...</div>
             ) : (
@@ -768,13 +783,16 @@ export default function AdminPanel() {
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                           <button
                             onClick={() => toggleAdminStatus(c.id, c.is_admin || false)}
-                            className={`px-2 py-1 rounded text-xs font-medium ${
+                            disabled={updatingAdminCoachId !== null}
+                            aria-label={`${c.is_admin ? 'Remove admin privileges from' : 'Make'} ${c.full_name} ${c.is_admin ? '' : 'an admin'}`}
+                            title={c.is_admin ? 'Click to remove admin privileges' : 'Click to make this coach an admin'}
+                            className={`px-2 py-1 rounded text-xs font-medium disabled:cursor-wait disabled:opacity-60 ${
                               c.is_admin
                                 ? 'bg-green-100 text-green-800'
                                 : 'bg-gray-100 text-gray-800'
                             }`}
                           >
-                            {c.is_admin ? 'Yes' : 'No'}
+                            {updatingAdminCoachId === c.id ? 'Saving…' : c.is_admin ? 'Yes' : 'No'}
                           </button>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
@@ -801,13 +819,16 @@ export default function AdminPanel() {
                           <span className="text-xs text-gray-500 uppercase tracking-wider">Admin</span>
                           <button
                             onClick={() => toggleAdminStatus(c.id, c.is_admin || false)}
-                            className={`mt-1 px-3 py-2 rounded text-sm font-medium min-h-[44px] w-fit ${
+                            disabled={updatingAdminCoachId !== null}
+                            aria-label={`${c.is_admin ? 'Remove admin privileges from' : 'Make'} ${c.full_name} ${c.is_admin ? '' : 'an admin'}`}
+                            title={c.is_admin ? 'Click to remove admin privileges' : 'Click to make this coach an admin'}
+                            className={`mt-1 px-3 py-2 rounded text-sm font-medium min-h-[44px] w-fit disabled:cursor-wait disabled:opacity-60 ${
                               c.is_admin
                                 ? 'bg-green-100 text-green-800'
                                 : 'bg-gray-100 text-gray-800'
                             }`}
                           >
-                            {c.is_admin ? 'Yes' : 'No'}
+                            {updatingAdminCoachId === c.id ? 'Saving…' : c.is_admin ? 'Yes' : 'No'}
                           </button>
                         </div>
                         <div className="flex flex-col">

@@ -53,7 +53,9 @@ export default function AddAthletes() {
       athlete_id: athleteId
     }))
 
-    const { error } = await supabase.from('coach_athletes').insert(entries)
+    const { error } = await supabase
+      .from('coach_roster')
+      .upsert(entries, { onConflict: 'coach_id,athlete_id', ignoreDuplicates: true })
 
     if (!error) {
       navigate('/roster')

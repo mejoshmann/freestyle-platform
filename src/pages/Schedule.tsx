@@ -82,6 +82,7 @@ export default function Schedule({ embedded = false, coaches = [] }: { embedded?
   const [schedules, setSchedules] = useState<DaySchedule[]>(sampleSchedules)
   const [pendingImport, setPendingImport] = useState<{ file: File; parsed: ParsedCoachRoster } | null>(null)
   const [savingImport, setSavingImport] = useState(false)
+  const [publishingSchedule, setPublishingSchedule] = useState(false)
   const [removedAssignments, setRemovedAssignments] = useState<string[]>([])
   const [addedAssignments, setAddedAssignments] = useState<AddedAssignment[]>([])
   const [selectedDate, setSelectedDate] = useState<Date | null>(null)
@@ -186,6 +187,19 @@ export default function Schedule({ embedded = false, coaches = [] }: { embedded?
     setUndoAction(null)
     setNotice('Saved. The original workbook and parsed roster are now stored in private Supabase storage and database records.')
     setSavingImport(false)
+  }
+
+  async function publishSchedule() {
+    if (!coach?.is_admin || schedules.length === 0) return
+    setPublishingSchedule(true)
+    const { error } = await supabase.from('published_coach_schedules').upsert({
+      id: true,
+      schedules,
+      published_by: coach.id,
+      published_at: new Date().toISOString(),
+    }, { onConflict: 'id' })
+    setNotice(error ? `Could not publish the coach schedule: ${error.message}` : 'Coach schedule published. Coaches can now view these shifts.')
+    setPublishingSchedule(false)
   }
 
   function selectSourceSnapshot(sourceId: string) {
@@ -423,7 +437,7 @@ export default function Schedule({ embedded = false, coaches = [] }: { embedded?
             <div className="flex gap-2"><button onClick={() => selectSourceSnapshot(snapshot.id)} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Load source</button><button onClick={() => void downloadSourceSnapshot(snapshot)} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Download</button></div>
           </div>)}
         </div>
-        <div className="mt-5 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5"><p className="text-xs leading-5 text-slate-500">This saves the original source and parsed weekly template. Season date generation and coach publishing are separate next steps.</p><button disabled className="cursor-not-allowed rounded-xl bg-slate-200 px-5 py-2.5 text-sm font-bold text-slate-500">Publish schedule</button></div>
+        <div className="mt-5 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5"><p className="text-xs leading-5 text-slate-500">Publish the recurring shift roster to coach accounts. Per-date manager edits are currently a preview and are not included.</p><button onClick={() => void publishSchedule()} disabled={!coach?.is_admin || publishingSchedule || schedules.length === 0} className="rounded-xl bg-freestyle-red px-5 py-2.5 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-50">{publishingSchedule ? 'Publishing…' : 'Publish to coaches'}</button></div>
       </>}
       {selectedDate && <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/50 p-3 sm:p-6" onClick={() => setSelectedDate(null)}>
         <section role="dialog" aria-modal="true" aria-labelledby="schedule-day-title" onClick={(event) => event.stopPropagation()} className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
