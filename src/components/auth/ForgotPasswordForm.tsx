@@ -60,11 +60,12 @@ export default function ForgotPasswordForm({ onBackToSignIn }: ForgotPasswordFor
       )}
 
       <div>
-        <label className="block text-sm font-medium text-gray-700">
+        <label htmlFor="reset-email" className="block text-sm font-medium text-gray-700">
           Email
         </label>
         <input
           type="email"
+          id="reset-email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md"

@@ -17,6 +17,7 @@ interface Evaluation {
   program_type?: string
   category_notes?: Record<string, string>
   created_at: string
+  season_id?: string
 }
 
 export default function Evaluations() {
@@ -28,6 +29,9 @@ export default function Evaluations() {
   const [loading, setLoading] = useState(true)
   const [editingEvaluation, setEditingEvaluation] = useState<Evaluation | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [seasonNames, setSeasonNames] = useState<Record<string, string>>({})
+  const [activeSeasonId, setActiveSeasonId] = useState('')
+  const [isOnActiveRoster, setIsOnActiveRoster] = useState(false)
 
   async function loadData() {
     if (!coach || !athleteId) {
@@ -53,6 +57,16 @@ export default function Evaluations() {
       .order('created_at', { ascending: false })
 
     if (evaluationsData) setEvaluations(evaluationsData)
+    const { data: seasons } = await supabase.from('seasons').select('id, name, is_active, is_archived')
+    const names: Record<string, string> = {}
+    seasons?.forEach((season) => { names[season.id] = season.name })
+    setSeasonNames(names)
+    const activeSeason = seasons?.find((season) => season.is_active && !season.is_archived)
+    setActiveSeasonId(activeSeason?.id || '')
+    if (activeSeason) {
+      const { data: rosterEntry } = await supabase.from('coach_roster').select('id').eq('coach_id', coach.id).eq('athlete_id', athleteId).eq('season_id', activeSeason.id).maybeSingle()
+      setIsOnActiveRoster(!!rosterEntry)
+    } else setIsOnActiveRoster(false)
     setLoading(false)
   }
 
@@ -152,6 +166,8 @@ export default function Evaluations() {
           <div className="flex items-center gap-2">
             <button
               onClick={startEvaluation}
+              disabled={!activeSeasonId || !isOnActiveRoster}
+              title={!isOnActiveRoster ? 'Add this athlete to your active season roster first.' : undefined}
               className="min-h-11 rounded-xl bg-freestyle-red px-4 py-2 font-semibold text-white shadow-sm hover:bg-red-700"
             >
               Start evaluation
@@ -176,12 +192,12 @@ export default function Evaluations() {
           <div className="text-center py-12 bg-white rounded-xl shadow">
             <p className="text-gray-600 font-medium">No evaluations yet</p>
             <p className="mt-1 text-sm text-gray-500">Start an evaluation to add the first one to {athlete.full_name}’s history.</p>
-            <button
+            {isOnActiveRoster && <button
               onClick={startEvaluation}
               className="mt-5 min-h-12 rounded-xl bg-freestyle-red px-6 py-3 font-semibold text-white hover:bg-red-700"
             >
               Start evaluation
-            </button>
+            </button>}
           </div>
         ) : (
           <div className="space-y-4">
@@ -197,6 +213,7 @@ export default function Evaluations() {
                         Group: {evaluation.group_name}
                       </p>
                     )}
+                    <p className="mt-1 text-xs font-medium text-slate-500">{seasonNames[evaluation.season_id || ''] || 'Past records'}</p>
                   </div>
                   <div className="flex items-center gap-2">
                     {evaluation.program_type === 'fundamentalz' && (
@@ -220,12 +237,12 @@ export default function Evaluations() {
                         })}
                       </span>
                     )}
-                    <button
+                    {evaluation.season_id === activeSeasonId && activeSeasonId && <button
                       onClick={() => setEditingEvaluation(evaluation)}
                       className="ml-2 text-blue-600 hover:text-blue-700 text-sm font-medium"
                     >
                       Edit
-                    </button>
+                    </button>}
                   </div>
                 </div>
 

@@ -339,13 +339,24 @@ export default function CSVImport({ onImportComplete, onCancel }: CSVImportProps
   }
 
   async function importAthletes() {
-    if (!coach) {
-      alert('You must be logged in to import athletes')
+    if (!coach?.is_admin) {
+      alert('Only an administrator can import athletes.')
       return
     }
     if (parsedData.length === 0) return
-    
-    
+
+    const { data: season, error: seasonError } = await supabase.from('seasons').select('id').eq('is_active', true).eq('is_archived', false).maybeSingle()
+    if (seasonError || !season) {
+      setErrors([seasonError?.message || 'Create and activate a season before importing athletes.'])
+      setStep('error')
+      return
+    }
+    const { data: existingRows, error: existingError } = await supabase.from('athletes').select('id, full_name, email, date_of_birth')
+    if (existingError) {
+      setErrors([existingError.message])
+      setStep('error')
+      return
+    }
 
     setStep('importing')
     setImportProgress({ current: 0, total: parsedData.length })
@@ -353,6 +364,8 @@ export default function CSVImport({ onImportComplete, onCancel }: CSVImportProps
     let successCount = 0
     let errorCount = 0
     const importErrors: string[] = []
+    const athleteRows = existingRows || []
+    const importedIdentity = new Map<string, string>()
 
     for (let i = 0; i < parsedData.length; i++) {
       const athlete = parsedData[i]
@@ -367,14 +380,20 @@ export default function CSVImport({ onImportComplete, onCancel }: CSVImportProps
         continue
       }
       
-      // Try to insert with basic fields only
-      // Note: Only using columns that exist in the database
-      const insertData: any = {
-        full_name: fullName
+      const normalizedName = fullName.trim().toLocaleLowerCase().replace(/\s+/g, ' ')
+      const normalizedEmail = athlete.email?.trim().toLocaleLowerCase()
+      const identityKey = normalizedEmail ? `email:${normalizedEmail}` : `name:${normalizedName}|dob:${athlete.date_of_birth || ''}`
+      let matchedId = importedIdentity.get(identityKey)
+      if (!matchedId) {
+        const sameEmail = normalizedEmail ? athleteRows.filter((row) => row.email?.trim().toLocaleLowerCase() === normalizedEmail) : []
+        const sameName = athleteRows.filter((row) => row.full_name.trim().toLocaleLowerCase().replace(/\s+/g, ' ') === normalizedName)
+        const strongMatches = sameEmail.length === 1 ? sameEmail : athlete.date_of_birth
+          ? sameName.filter((row) => row.date_of_birth === athlete.date_of_birth)
+          : sameName.length === 1 ? sameName : []
+        matchedId = strongMatches[0]?.id
       }
-      
-      // Only add fields if they exist and have values
-      // These columns must exist in your Supabase athletes table
+
+      const insertData: any = { full_name: fullName }
       if (athlete.date_of_birth) insertData.date_of_birth = athlete.date_of_birth
       if (athlete.email) insertData.email = athlete.email
       if (athlete.group_name) insertData.group_name = athlete.group_name
@@ -382,12 +401,32 @@ export default function CSVImport({ onImportComplete, onCancel }: CSVImportProps
       if (athlete.mountain) insertData.mountain = athlete.mountain
       if (athlete.coach_name) insertData.coach_name = athlete.coach_name
       
-      const { error } = await supabase.from('athletes').insert(insertData)
+      let athleteId = matchedId
+      let error: { message: string } | null = null
+      if (!athleteId) {
+        const { data: created, error: createError } = await supabase.from('athletes').insert({ ...insertData, is_archived: false, archived_at: null }).select('id').single()
+        error = createError
+        athleteId = created?.id
+      }
+      if (!error && athleteId) {
+        importedIdentity.set(identityKey, athleteId)
+        const { error: membershipError } = await supabase.from('season_athletes').upsert({
+          season_id: season.id,
+          athlete_id: athleteId,
+          full_name: fullName,
+          group_name: athlete.group_name || null,
+          day: athlete.day || null,
+          mountain: athlete.mountain || null,
+          coach_name: athlete.coach_name || null,
+        }, { onConflict: 'season_id,athlete_id', ignoreDuplicates: true })
+        if (membershipError) error = membershipError
+        const { error: unarchiveError } = await supabase.from('athletes').update({ is_archived: false, archived_at: null }).eq('id', athleteId)
+        if (unarchiveError) error = unarchiveError
+      }
 
-      if (error) {
+      if (error || !athleteId) {
         errorCount++
-        
-        importErrors.push(`${fullName}: ${error.message}`)
+        importErrors.push(`${fullName}: ${error?.message || 'Could not create or match athlete.'}`)
       } else {
         successCount++
       }
@@ -405,6 +444,7 @@ export default function CSVImport({ onImportComplete, onCancel }: CSVImportProps
   }
 
   if (step === 'upload') {
+    if (!coach?.is_admin) return <div className="rounded-lg bg-white p-6 text-sm text-red-700">Athlete imports are available to administrators only.</div>
     return (
       <div className="bg-white rounded-lg shadow-lg p-6">
         <h2 className="text-2xl font-bold text-gray-900 mb-4">Import Athletes</h2>

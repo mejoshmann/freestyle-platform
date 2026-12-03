@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { supabase } from '../lib/supabase'
-import { sampleSchedules } from './Schedule'
+import { sampleSchedules } from '../data/sampleSchedules'
 import type { Assignment, DaySchedule } from '../types/schedule'
 
 type ViewMode = 'week' | 'month'
@@ -121,10 +121,11 @@ export default function CoachSchedule() {
 
   useEffect(() => {
     if (!coach) return
+    const coachId = coach.id
     let active = true
     async function loadShiftLogs() {
       const [{ data, error }, { data: offers }] = await Promise.all([
-        supabase.from('coach_shift_logs').select('*').eq('coach_id', coach.id),
+        supabase.from('coach_shift_logs').select('*').eq('coach_id', coachId),
         supabase.from('coach_shift_offers').select('*').gte('shift_date', dateKey(range.start)).lte('shift_date', dateKey(range.end)),
       ])
       if (!active) return

@@ -1,17 +1,18 @@
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import Layout from './components/layout/Layout'
 import Login from './pages/Login'
-import ResetPassword from './pages/ResetPassword'
-import Dashboard from './pages/Dashboard'
-import Roster from './pages/Roster'
-import Evaluations from './pages/Evaluations'
-import AdminPanel from './pages/AdminPanel'
-import AddAthletes from './pages/AddAthletes'
-import ImportAthletes from './pages/ImportAthletes'
-import Settings from './pages/Settings'
-import CoachSchedule from './pages/CoachSchedule'
 import LoadingSpinner from './components/common/LoadingSpinner'
+const ResetPassword = lazy(() => import('./pages/ResetPassword'))
+const Dashboard = lazy(() => import('./pages/Dashboard'))
+const Roster = lazy(() => import('./pages/Roster'))
+const Evaluations = lazy(() => import('./pages/Evaluations'))
+const AdminPanel = lazy(() => import('./pages/AdminPanel'))
+const AddAthletes = lazy(() => import('./pages/AddAthletes'))
+const ImportAthletes = lazy(() => import('./pages/ImportAthletes'))
+const Settings = lazy(() => import('./pages/Settings'))
+const CoachSchedule = lazy(() => import('./pages/CoachSchedule'))
 import './App.css'
 
 function AppContent() {
@@ -24,23 +25,25 @@ function AppContent() {
   return (
     <Routes>
       {/* Public routes - accessible without authentication */}
-      <Route path="/reset-password" element={<ResetPassword />} />
+      <Route path="/reset-password" element={<Suspense fallback={<LoadingSpinner />}><ResetPassword /></Suspense>} />
       
       {/* Protected routes */}
       {coach ? (
         <Route path="*" element={
           <Layout>
-            <Routes>
-              <Route path="/" element={<Dashboard />} />
-              <Route path="/roster" element={<Roster />} />
-              <Route path="/schedule" element={<CoachSchedule />} />
-              <Route path="/admin" element={<AdminPanel />} />
-              <Route path="/evaluations/:athleteId" element={<Evaluations />} />
-              <Route path="/add-athletes" element={<AddAthletes />} />
-              <Route path="/import-athletes" element={<ImportAthletes />} />
-              <Route path="/settings" element={<Settings />} />
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
+            <Suspense fallback={<LoadingSpinner />}>
+              <Routes>
+                <Route path="/" element={<Dashboard />} />
+                <Route path="/roster" element={<Roster />} />
+                <Route path="/schedule" element={<CoachSchedule />} />
+                <Route path="/admin" element={<AdminPanel />} />
+                <Route path="/evaluations/:athleteId" element={<Evaluations />} />
+                <Route path="/add-athletes" element={<AddAthletes />} />
+                <Route path="/import-athletes" element={<ImportAthletes />} />
+                <Route path="/settings" element={<Settings />} />
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Routes>
+            </Suspense>
           </Layout>
         } />
       ) : (

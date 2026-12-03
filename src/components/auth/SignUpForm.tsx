@@ -44,11 +44,12 @@ export default function SignUpForm({ onSubmit, error }: SignUpFormProps) {
       )}
 
       <div>
-        <label className="block text-sm font-medium text-gray-700">
+        <label htmlFor="sign-up-full-name" className="block text-sm font-medium text-gray-700">
           Full Name
         </label>
         <input
           type="text"
+          id="sign-up-full-name"
           name="fullName"
           value={fullName}
           onChange={(e) => setFullName(e.target.value)}
@@ -58,11 +59,12 @@ export default function SignUpForm({ onSubmit, error }: SignUpFormProps) {
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-gray-700">
+        <label htmlFor="sign-up-email" className="block text-sm font-medium text-gray-700">
           Email
         </label>
         <input
           type="email"
+          id="sign-up-email"
           name="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
@@ -72,11 +74,12 @@ export default function SignUpForm({ onSubmit, error }: SignUpFormProps) {
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-gray-700">
+        <label htmlFor="sign-up-password" className="block text-sm font-medium text-gray-700">
           Password
         </label>
         <input
           type="password"
+          id="sign-up-password"
           name="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}

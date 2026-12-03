@@ -431,11 +431,27 @@ export default function AdminPanel() {
     }
   }
 
-  async function deleteAthlete(athleteId: string) {
-    if (!confirm('Are you sure you want to delete this athlete?')) return
-    
-    await supabase.from('athletes').delete().eq('id', athleteId)
-    loadData()
+  async function toggleCoachArchive(coachId: string, archived: boolean) {
+    if (updatingAdminCoachId) return
+    setUpdatingAdminCoachId(coachId)
+    setAdminRoleNotice(null)
+    try {
+      const { error } = await supabase.from('coaches').update({ is_archived: !archived, archived_at: archived ? null : new Date().toISOString() }).eq('id', coachId)
+      if (error) throw error
+      setCoaches((current) => current.map((item) => item.id === coachId ? { ...item, is_archived: !archived } : item))
+      setAdminRoleNotice({ type: 'success', text: `${coaches.find((item) => item.id === coachId)?.full_name || 'Coach'} ${archived ? 'restored' : 'archived'}. Their evaluation history is preserved.` })
+    } catch (error) {
+      setAdminRoleNotice({ type: 'error', text: error instanceof Error ? error.message : 'Could not update coach status.' })
+    } finally {
+      setUpdatingAdminCoachId(null)
+    }
+  }
+
+  async function archiveAthlete(athleteId: string) {
+    if (!confirm('Archive this athlete profile? Their evaluation history will stay available.')) return
+    const { error } = await supabase.from('athletes').update({ is_archived: true, archived_at: new Date().toISOString() }).eq('id', athleteId)
+    if (error) alert(`Could not archive athlete: ${error.message}`)
+    else loadData()
   }
 
   async function deleteReportCard(reportCardId: string) {
@@ -482,16 +498,16 @@ export default function AdminPanel() {
     }
   }
 
-  async function deleteSelectedAthletes() {
+  async function archiveSelectedAthletes() {
     if (selectedAthletes.size === 0) return
     
     const { error } = await supabase
       .from('athletes')
-      .delete()
+      .update({ is_archived: true, archived_at: new Date().toISOString() })
       .in('id', Array.from(selectedAthletes))
     
     if (error) {
-      alert('Error deleting athletes: ' + error.message)
+      alert('Error archiving athletes: ' + error.message)
     } else {
       setSelectedAthletes(new Set())
       setShowDeleteConfirm(false)
@@ -599,7 +615,7 @@ export default function AdminPanel() {
             <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
               <h3 className="font-medium text-blue-900 mb-2">Admin Import Only</h3>
               <p className="text-sm text-blue-700">
-                This is the only place to import athletes. All coaches will see the imported athletes in their roster.
+                Import athletes into the active season. Returning athletes are matched to their existing profile, and coaches add this season’s athletes to their own rosters.
               </p>
             </div>
             <CSVImport 
@@ -651,7 +667,7 @@ export default function AdminPanel() {
                       onClick={() => setShowDeleteConfirm(true)}
                       className="py-1.5 px-4 bg-red-600 text-white text-sm rounded hover:bg-red-700"
                     >
-                      Delete Selected
+                      Archive Selected
                     </button>
                   )}
                 </div>
@@ -694,10 +710,10 @@ export default function AdminPanel() {
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                           <button
-                            onClick={() => deleteAthlete(athlete.id)}
+                            onClick={() => archiveAthlete(athlete.id)}
                             className="text-red-600 hover:text-red-900"
                           >
-                            Delete
+                            Archive
                           </button>
                         </td>
                       </tr>
@@ -739,10 +755,10 @@ export default function AdminPanel() {
                       </div>
                       <div className="mt-3 pl-7">
                         <button
-                          onClick={() => deleteAthlete(athlete.id)}
+                          onClick={() => archiveAthlete(athlete.id)}
                           className="w-full py-2.5 px-4 bg-red-50 text-red-600 text-sm font-medium rounded hover:bg-red-100 min-h-[44px]"
                         >
-                          Delete
+                          Archive
                         </button>
                       </div>
                     </div>
@@ -768,7 +784,9 @@ export default function AdminPanel() {
                       <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Email</th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Admin</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Joined</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Access</th>
                     </tr>
                   </thead>
                   <tbody className="bg-white divide-y divide-gray-200">
@@ -796,8 +814,12 @@ export default function AdminPanel() {
                           </button>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                          {c.is_archived ? 'Archived' : 'Active'}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                           {new Date(c.created_at).toLocaleDateString()}
                         </td>
+                        <td className="px-6 py-4 whitespace-nowrap"><button onClick={() => void toggleCoachArchive(c.id, !!c.is_archived)} disabled={updatingAdminCoachId !== null} className="text-sm font-semibold text-slate-700 underline disabled:opacity-50">{updatingAdminCoachId === c.id ? 'Saving…' : c.is_archived ? 'Restore coach' : 'Archive coach'}</button></td>
                       </tr>
                     ))}
                   </tbody>
@@ -811,6 +833,11 @@ export default function AdminPanel() {
                         <p className="text-sm font-medium text-gray-900 break-words">{c.full_name}</p>
                       </div>
                       <div className="space-y-2">
+                        <div className="flex flex-col">
+                          <span className="text-xs text-gray-500 uppercase tracking-wider">Status</span>
+                          <span className="text-sm text-gray-700">{c.is_archived ? 'Archived' : 'Active'}</span>
+                          <button onClick={() => void toggleCoachArchive(c.id, !!c.is_archived)} disabled={updatingAdminCoachId !== null} className="mt-1 min-h-[40px] w-fit text-sm font-semibold text-slate-700 underline disabled:opacity-50">{updatingAdminCoachId === c.id ? 'Saving…' : c.is_archived ? 'Restore coach' : 'Archive coach'}</button>
+                        </div>
                         <div className="flex flex-col">
                           <span className="text-xs text-gray-500 uppercase tracking-wider">Email</span>
                           <span className="text-sm text-gray-700 break-words">{c.email}</span>
@@ -1415,14 +1442,13 @@ export default function AdminPanel() {
           </div>
         )}
 
-        {/* Delete Confirmation Modal */}
+        {/* Archive Confirmation Modal */}
         {showDeleteConfirm && (
           <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
             <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
-              <h3 className="text-lg font-medium text-gray-900 mb-2">Confirm Delete</h3>
+              <h3 className="text-lg font-medium text-gray-900 mb-2">Confirm Archive</h3>
               <p className="text-gray-600 mb-4">
-                Are you sure you want to delete {selectedAthletes.size} athlete{selectedAthletes.size !== 1 ? 's' : ''}? 
-                This action cannot be undone.
+                Archive {selectedAthletes.size} athlete{selectedAthletes.size !== 1 ? 's' : ''}? Evaluation history will be preserved.
               </p>
               <div className="flex justify-end gap-3">
                 <button
@@ -1432,10 +1458,10 @@ export default function AdminPanel() {
                   Cancel
                 </button>
                 <button
-                  onClick={deleteSelectedAthletes}
+                  onClick={archiveSelectedAthletes}
                   className="py-2 px-4 bg-red-600 text-white rounded hover:bg-red-700"
                 >
-                  Delete
+                  Archive
                 </button>
               </div>
             </div>

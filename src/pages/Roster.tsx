@@ -44,6 +44,7 @@ export default function Roster() {
   const [mediaRefreshKey] = useState(0)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [activeSeasonName, setActiveSeasonName] = useState('')
+  const [activeSeasonId, setActiveSeasonId] = useState('')
   const [availableLessons, setAvailableLessons] = useState<LessonChoice[]>([])
   const [selectedLessonId, setSelectedLessonId] = useState('')
   
@@ -70,18 +71,16 @@ export default function Roster() {
       return
     }
 
-    // Load the most recently created non-archived season and its numbered lessons.
-    // This is additive: if the migration has not been applied, legacy evaluations
-    // can still be saved without a lesson association.
+    // Only enrollments for the active season appear in the working roster.
     const { data: seasonsData, error: seasonsError } = await supabase
       .from('seasons')
       .select('id, name')
+      .eq('is_active', true)
       .eq('is_archived', false)
-      .order('created_at', { ascending: false })
-      .limit(1)
     if (!seasonsError && seasonsData?.[0]) {
       const activeSeason = seasonsData[0]
       setActiveSeasonName(activeSeason.name)
+      setActiveSeasonId(activeSeason.id)
       const { data: lessonsData } = await supabase
         .from('season_lessons')
         .select('id, season_id, lesson_number, lesson_date')
@@ -94,45 +93,27 @@ export default function Roster() {
         const today = new Date().toISOString().slice(0, 10)
         return seasonLessons.find((lesson) => lesson.lesson_date >= today)?.id || seasonLessons.at(-1)?.id || ''
       })
+      const { data: memberships } = await supabase.from('season_athletes').select('athlete_id, full_name, group_name, day, mountain, coach_name').eq('season_id', activeSeason.id)
+      const memberRows = memberships || []
+      const athleteIds = memberRows.map((row) => row.athlete_id)
+      const { data: athleteRows } = athleteIds.length ? await supabase.from('athletes').select('*').in('id', athleteIds).eq('is_archived', false).order('full_name') : { data: [] as Athlete[] }
+      const memberById = new Map(memberRows.map((row) => [row.athlete_id, row]))
+      const visibleAthleteIds = new Set((athleteRows || []).map((athlete) => athlete.id))
+      setAthletes((athleteRows || []).map((athlete) => ({ ...athlete, ...memberById.get(athlete.id) })) as Athlete[])
+      const { data: evaluationRows } = athleteIds.length ? await supabase.from('evaluations').select('athlete_id').eq('coach_id', coach.id).eq('season_id', activeSeason.id).in('athlete_id', athleteIds) : { data: [] as { athlete_id: string }[] }
+      const counts: Record<string, number> = {}
+      evaluationRows?.forEach((evaluation) => { counts[evaluation.athlete_id] = (counts[evaluation.athlete_id] || 0) + 1 })
+      setEvaluationCounts(counts)
+      const { data: rosterRows } = await supabase.from('coach_roster').select('athlete_id').eq('coach_id', coach.id).eq('season_id', activeSeason.id)
+      setMyRosterIds(new Set((rosterRows || []).map((row) => row.athlete_id).filter((id) => visibleAthleteIds.has(id))))
     } else {
       setActiveSeasonName('')
+      setActiveSeasonId('')
       setAvailableLessons([])
       setSelectedLessonId('')
-    }
-
-    // Load ALL athletes (master list for all coaches)
-    const { data: athletesData } = await supabase
-      .from('athletes')
-      .select('*')
-      .order('full_name')
-    
-    if (athletesData) {
-      setAthletes(athletesData)
-      
-      // Fetch evaluation counts and report card status for each athlete (for this coach)
-      const athleteIds = athletesData.map(a => a.id)
-      const { data: evaluationsData } = await supabase
-        .from('evaluations')
-        .select('athlete_id')
-        .eq('coach_id', coach.id)
-        .in('athlete_id', athleteIds)
-      
-      const counts: Record<string, number> = {}
-      evaluationsData?.forEach(evaluation => {
-        counts[evaluation.athlete_id] = (counts[evaluation.athlete_id] || 0) + 1
-      })
-      setEvaluationCounts(counts)
-
-    }
-    
-    // Load this coach's roster selections
-    const { data: rosterData } = await supabase
-      .from('coach_roster')
-      .select('athlete_id')
-      .eq('coach_id', coach.id)
-    
-    if (rosterData) {
-      setMyRosterIds(new Set(rosterData.map(r => r.athlete_id)))
+      setAthletes([])
+      setEvaluationCounts({})
+      setMyRosterIds(new Set())
     }
 
     // Load custom metrics sets
@@ -170,7 +151,7 @@ export default function Roster() {
     groupName: string,
     categoryNotes?: Record<string, string>
   ) {
-    if (!coach || !selectedAthlete || isSubmitting) return
+    if (!coach || !selectedAthlete || !activeSeasonId || isSubmitting) return
     setIsSubmitting(true)
 
     try {
@@ -182,6 +163,7 @@ export default function Roster() {
         group_name: groupName || null,
         category_notes: categoryNotes || null,
         program_type: selectedProgramType,
+        season_id: activeSeasonId,
         ...(selectedLessonId ? { season_lesson_id: selectedLessonId } : {})
       }
 
@@ -224,11 +206,11 @@ export default function Roster() {
   }
 
   async function addToMyRoster(athleteId: string) {
-    if (!coach) return
+    if (!coach || !activeSeasonId) return
     
     const { error } = await supabase
       .from('coach_roster')
-      .insert({ coach_id: coach.id, athlete_id: athleteId })
+      .insert({ coach_id: coach.id, athlete_id: athleteId, season_id: activeSeasonId })
     
     if (!error) {
       setMyRosterIds(prev => new Set([...prev, athleteId]))
@@ -236,13 +218,14 @@ export default function Roster() {
   }
 
   async function removeFromMyRoster(athleteId: string) {
-    if (!coach) return
+    if (!coach || !activeSeasonId) return
     
     const { error } = await supabase
       .from('coach_roster')
       .delete()
       .eq('coach_id', coach.id)
       .eq('athlete_id', athleteId)
+      .eq('season_id', activeSeasonId)
 
     if (!error) {
       setMyRosterIds(prev => {
@@ -445,6 +428,11 @@ export default function Roster() {
                   ))}
                 </select>
               </label>
+            </div>
+          )}
+          {!activeSeasonId && (
+            <div className="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+              No active season is set up yet. Ask an administrator to create the season and import its athletes.
             </div>
           )}
 

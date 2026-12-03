@@ -57,6 +57,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .single()
     
     if (data) {
+      if (data.is_archived) {
+        setCoach(null)
+        await supabase.auth.signOut()
+        return
+      }
       // Check if full_name needs to be updated from user metadata
       const metadataName = fullName || data.user_metadata?.full_name
       if (metadataName && (!data.full_name || data.full_name === email || data.full_name.includes('@'))) {

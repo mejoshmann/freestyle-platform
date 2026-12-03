@@ -3,6 +3,7 @@ export interface Coach {
   email: string
   full_name: string
   is_admin?: boolean
+  is_archived?: boolean
   created_at: string
 }
 
@@ -15,6 +16,8 @@ export interface Athlete {
   day?: string
   mountain?: string
   coach_name?: string
+  is_archived?: boolean
+  archived_at?: string | null
   metadata?: {
     first_name?: string
     last_name?: string
