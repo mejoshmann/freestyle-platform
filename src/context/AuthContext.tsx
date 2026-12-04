@@ -63,8 +63,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return
       }
       // Check if full_name needs to be updated from user metadata
-      const metadataName = fullName || data.user_metadata?.full_name
-      if (metadataName && (!data.full_name || data.full_name === email || data.full_name.includes('@'))) {
+      const metadataName = fullName || localStorage.getItem('pendingCoachName') || data.user_metadata?.full_name
+      const storedName = typeof data.full_name === 'string' ? data.full_name.trim() : ''
+      const emailIsStoredAsName = !storedName || storedName.toLocaleLowerCase() === email?.trim().toLocaleLowerCase() || storedName.includes('@')
+      if (metadataName && !metadataName.includes('@') && emailIsStoredAsName) {
         const { data: updatedData, error: updateError } = await supabase
           .from('coaches')
           .update({ full_name: metadataName })

@@ -6,6 +6,8 @@ export default function Sidebar() {
   const { coach, signOut } = useAuth()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [showHelp, setShowHelp] = useState(false)
+  const displayName = coach?.full_name?.trim() && !coach.full_name.includes('@') ? coach.full_name.trim() : 'Coach'
+  const accountRole = coach?.is_admin ? 'Administrator' : 'Coach'
 
   const navItems = [
     { path: '/', label: 'Home', icon: <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-4 0a1 1 0 01-1-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 01-1 1h-2z" /></svg> },
@@ -23,7 +25,10 @@ export default function Sidebar() {
       {/* Mobile Header */}
       <div className="fixed left-0 right-0 top-0 z-50 border-b border-white/10 bg-slate-950 shadow-lg shadow-slate-950/10 lg:hidden">
         <div className="flex items-center justify-between px-4 py-4">
-          <h1 className="text-base font-bold tracking-tight text-white">Freestyle <span className="text-freestyle-red">Coach</span></h1>
+          <div className="min-w-0">
+            <h1 className="text-base font-bold tracking-tight text-white">Freestyle <span className="text-freestyle-red">Coach</span></h1>
+            <p className="truncate text-xs text-slate-300">{displayName}</p>
+          </div>
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             className="p-2 rounded-lg hover:bg-white/10 text-white"
@@ -160,12 +165,12 @@ export default function Sidebar() {
           <div className="flex items-center mb-4">
             <div className="h-10 w-10 rounded-full bg-freestyle-red/20 flex items-center justify-center">
               <span className="text-freestyle-red font-medium">
-                {coach?.full_name.charAt(0).toUpperCase()}
+                {displayName.charAt(0).toUpperCase()}
               </span>
             </div>
             <div className="ml-3">
-              <p className="text-sm font-medium text-gray-200">{coach?.full_name}</p>
-              <p className="text-xs text-gray-400">{coach?.email}</p>
+              <p className="text-sm font-medium text-gray-200">{displayName}</p>
+              <p className="text-xs text-gray-400">{accountRole}</p>
             </div>
           </div>
           <button
