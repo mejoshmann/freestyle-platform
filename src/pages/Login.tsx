@@ -65,13 +65,13 @@ export default function Login() {
   )
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center px-4">
+    <div className="min-h-screen min-h-[100dvh] flex flex-col items-center justify-center px-4 py-6">
       {/* Logo and Title */}
       <div className="flex flex-col items-center mb-4">
         <img 
           src="/logo.png" 
           alt="Freestyle Coach Platform" 
-          className="h-30 w-auto mb-1"
+          className="h-24 w-24 object-contain mb-1 sm:h-36 sm:w-36"
         />
         <h1 className="text-2xl font-bold text-gray-900">Freestyle Athlete Evaluation</h1>
       </div>

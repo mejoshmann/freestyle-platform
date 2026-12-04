@@ -129,7 +129,7 @@ export default function CoachSchedule() {
         supabase.from('coach_shift_offers').select('*').gte('shift_date', dateKey(range.start)).lte('shift_date', dateKey(range.end)),
       ])
       if (!active) return
-      if (error) setActionError('Shift tracking is not ready. Apply the coach shift tracking migration.')
+      if (error) setShiftLogs([])
       else setShiftLogs((data || []) as ShiftLog[])
       setShiftOffers((offers || []) as ShiftOffer[])
     }
@@ -150,7 +150,7 @@ export default function CoachSchedule() {
       const result = action === 'offer'
         ? await supabase.from('coach_shift_offers').upsert({ coach_id: coach.id, coach_name: coach.full_name, coach_email: coach.email, shift_date: key.split('|')[0], mountain: schedule.mountain, shift_label: schedule.time, scheduled_start: schedule.time.split(/[–-]/)[0].trim(), scheduled_end: schedule.time.split(/[–-]/)[1]?.trim() || schedule.time }, { onConflict: 'coach_id,shift_date,mountain,shift_label' }).select('*').single()
         : offer ? await supabase.from('coach_shift_offers').delete().eq('id', offer.id) : { error: null, data: null }
-      if (result.error) setActionError(result.error.message)
+      if (result.error) setActionError('That shift could not be updated. Please try again or contact an administrator.')
       else if (action === 'offer' && result.data) setShiftOffers((items) => [...items.filter((item) => item.id !== (result.data as ShiftOffer).id), result.data as ShiftOffer])
       else if (offer) setShiftOffers((items) => items.filter((item) => item.id !== offer.id))
       setSavingKey('')
@@ -169,7 +169,7 @@ export default function CoachSchedule() {
       updated_at: now,
     }
     const { data, error } = await supabase.from('coach_shift_logs').upsert(payload, { onConflict: 'coach_id,shift_date,mountain,shift_label' }).select('*').single()
-    if (error) setActionError(error.message)
+    if (error) setActionError('That shift could not be updated. Please try again or contact an administrator.')
     else setShiftLogs((currentLogs) => [...currentLogs.filter((log) => !(log.shift_date === payload.shift_date && log.mountain === payload.mountain && log.shift_label === payload.shift_label)), data as ShiftLog])
     setSavingKey('')
   }

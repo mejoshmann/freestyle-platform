@@ -17,13 +17,6 @@ interface MetricsSet {
   skills: Skill[]
 }
 
-interface LessonChoice {
-  id: string
-  season_id: string
-  lesson_number: number
-  lesson_date: string
-}
-
 export default function Roster() {
   const { coach } = useAuth()
   const navigate = useNavigate()
@@ -45,8 +38,6 @@ export default function Roster() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [activeSeasonName, setActiveSeasonName] = useState('')
   const [activeSeasonId, setActiveSeasonId] = useState('')
-  const [availableLessons, setAvailableLessons] = useState<LessonChoice[]>([])
-  const [selectedLessonId, setSelectedLessonId] = useState('')
   
   
   // View mode: 'my roster' or 'all athletes'
@@ -81,18 +72,6 @@ export default function Roster() {
       const activeSeason = seasonsData[0]
       setActiveSeasonName(activeSeason.name)
       setActiveSeasonId(activeSeason.id)
-      const { data: lessonsData } = await supabase
-        .from('season_lessons')
-        .select('id, season_id, lesson_number, lesson_date')
-        .eq('season_id', activeSeason.id)
-        .order('lesson_number')
-      const seasonLessons = lessonsData || []
-      setAvailableLessons(seasonLessons)
-      setSelectedLessonId((current) => {
-        if (current && seasonLessons.some((lesson) => lesson.id === current)) return current
-        const today = new Date().toISOString().slice(0, 10)
-        return seasonLessons.find((lesson) => lesson.lesson_date >= today)?.id || seasonLessons.at(-1)?.id || ''
-      })
       const { data: memberships } = await supabase.from('season_athletes').select('athlete_id, full_name, group_name, day, mountain, coach_name').eq('season_id', activeSeason.id)
       const memberRows = memberships || []
       const athleteIds = memberRows.map((row) => row.athlete_id)
@@ -100,7 +79,7 @@ export default function Roster() {
       const memberById = new Map(memberRows.map((row) => [row.athlete_id, row]))
       const visibleAthleteIds = new Set((athleteRows || []).map((athlete) => athlete.id))
       setAthletes((athleteRows || []).map((athlete) => ({ ...athlete, ...memberById.get(athlete.id) })) as Athlete[])
-      const { data: evaluationRows } = athleteIds.length ? await supabase.from('evaluations').select('athlete_id').eq('coach_id', coach.id).eq('season_id', activeSeason.id).in('athlete_id', athleteIds) : { data: [] as { athlete_id: string }[] }
+      const { data: evaluationRows } = athleteIds.length ? await supabase.from('evaluations').select('athlete_id').eq('coach_id', coach.id).in('athlete_id', athleteIds) : { data: [] as { athlete_id: string }[] }
       const counts: Record<string, number> = {}
       evaluationRows?.forEach((evaluation) => { counts[evaluation.athlete_id] = (counts[evaluation.athlete_id] || 0) + 1 })
       setEvaluationCounts(counts)
@@ -109,8 +88,6 @@ export default function Roster() {
     } else {
       setActiveSeasonName('')
       setActiveSeasonId('')
-      setAvailableLessons([])
-      setSelectedLessonId('')
       setAthletes([])
       setEvaluationCounts({})
       setMyRosterIds(new Set())
@@ -164,7 +141,6 @@ export default function Roster() {
         category_notes: categoryNotes || null,
         program_type: selectedProgramType,
         season_id: activeSeasonId,
-        ...(selectedLessonId ? { season_lesson_id: selectedLessonId } : {})
       }
 
       const { data: evaluationData, error } = await supabase.from('evaluations').insert(insertData).select()
@@ -356,9 +332,10 @@ export default function Roster() {
               e.stopPropagation()
               navigate(`/evaluations/${athlete.id}`)
             }}
+            aria-label={`View ${athlete.full_name}'s evaluation history`}
             className="absolute top-2 right-2 text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded hover:bg-blue-200"
           >
-            View
+            History
           </button>
         )}
       </div>
@@ -414,20 +391,13 @@ export default function Roster() {
             </div>
           </div>
 
-          {activeSeasonName && availableLessons.length > 0 && (
+          {activeSeasonName && (
             <div className="mb-5 flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200/80 bg-white px-4 py-3 shadow-sm">
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Current season</p>
                 <p className="mt-0.5 truncate font-semibold text-slate-900">{activeSeasonName}</p>
               </div>
-              <label className="flex items-center gap-2 text-sm font-medium text-slate-600">
-                Lesson
-                <select value={selectedLessonId} onChange={(event) => setSelectedLessonId(event.target.value)} className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 font-semibold text-slate-900 outline-none focus:border-freestyle-red focus:ring-4 focus:ring-red-100">
-                  {availableLessons.map((lesson) => (
-                    <option key={lesson.id} value={lesson.id}>Evaluation {lesson.lesson_number} · {new Date(`${lesson.lesson_date}T12:00:00`).toLocaleDateString()}</option>
-                  ))}
-                </select>
-              </label>
+              <p className="text-sm text-slate-500">Create evaluations as needed · past evaluations stay in athlete history</p>
             </div>
           )}
           {!activeSeasonId && (
