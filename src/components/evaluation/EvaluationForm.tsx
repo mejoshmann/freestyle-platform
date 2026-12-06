@@ -25,6 +25,7 @@ export default function EvaluationForm({
     }))
   )
   const [notes, setNotes] = useState('')
+  const [feedbackError, setFeedbackError] = useState('')
 
   function updateScore(skillId: string, value: number | string | null) {
     setScores(prev => prev.map(s => 
@@ -33,6 +34,10 @@ export default function EvaluationForm({
   }
 
   function handleSave() {
+    if (!notes.trim()) {
+      setFeedbackError('Overall feedback is required before you can save this evaluation.')
+      return
+    }
     onSave(scores, notes)
   }
 
@@ -74,15 +79,18 @@ export default function EvaluationForm({
       {/* Notes */}
       <div className="mb-6">
         <label className="block text-sm font-medium text-gray-700 mb-2">
-          Notes
+              Overall Feedback <span className="text-red-600">(required)</span>
         </label>
         <textarea
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           rows={3}
+          required
+          aria-invalid={!!feedbackError}
           className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
           placeholder="Add any notes about this evaluation..."
         />
+        {feedbackError && <p role="alert" className="mt-1 text-sm text-red-700">{feedbackError}</p>}
       </div>
 
       {/* Actions */}

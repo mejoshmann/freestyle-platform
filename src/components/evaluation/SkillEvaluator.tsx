@@ -82,6 +82,7 @@ export default function SkillEvaluator({
     })
   )
   const [notes, setNotes] = useState(initialNotes || '')
+  const [feedbackError, setFeedbackError] = useState('')
   const [groupName, setGroupName] = useState(initialGroupName || '')
   const [categoryNotes, setCategoryNotes] = useState<Record<string, string>>(initialCategoryNotes || {})
   const [mediaRefreshKey, setMediaRefreshKey] = useState(0)
@@ -107,6 +108,11 @@ export default function SkillEvaluator({
   }, [])
 
   const handleSave = useCallback(() => {
+    if (!notes.trim()) {
+      setFeedbackError('Overall feedback is required before you can save this evaluation.')
+      return
+    }
+    setFeedbackError('')
     const evaluatedScores = scores.filter(s => s.score !== null)
     onSave(evaluatedScores, notes, groupName, categoryNotes)
   }, [scores, notes, groupName, categoryNotes, onSave])
@@ -120,6 +126,7 @@ export default function SkillEvaluator({
       notes: '',
     })))
     setNotes('')
+    setFeedbackError('')
     setGroupName('')
     setCategoryNotes({})
   }, [skills])
@@ -231,16 +238,24 @@ export default function SkillEvaluator({
       {/* Athlete Evaluation */}
       <div className="mb-4 sm:mb-6">
         <label className="block text-sm font-medium text-gray-700 mb-2">
-          Overall Feedback
+          Overall Feedback <span className="text-red-600">(required)</span>
         </label>
         <textarea
           value={notes}
-          onChange={(e) => setNotes(autoCorrectText(e.target.value))}
+          onChange={(e) => {
+            const value = autoCorrectText(e.target.value)
+            setNotes(value)
+            if (value.trim()) setFeedbackError('')
+          }}
           rows={3}
           maxLength={250}
+          required
+          aria-invalid={!!feedbackError}
+          aria-describedby={feedbackError ? 'overall-feedback-error' : undefined}
           className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
           placeholder="Write a brief note about the athlete's performance and any observations. Eg. Highlights, challenges, progress, areas for improvement"
         />
+        {feedbackError && <p id="overall-feedback-error" role="alert" className="mt-1 text-sm text-red-700">{feedbackError}</p>}
       </div>
 
       {/* Skills by Category */}
