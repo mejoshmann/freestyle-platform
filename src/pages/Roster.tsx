@@ -70,6 +70,9 @@ export default function Roster() {
       .eq('is_archived', false)
     if (!seasonsError && seasonsData?.[0]) {
       const activeSeason = seasonsData[0]
+      // Add the five practice athletes to this coach's active season, once.
+      const { error: practiceRosterError } = await supabase.rpc('ensure_current_coach_practice_roster')
+      if (practiceRosterError) console.warn('Could not load practice athletes:', practiceRosterError.message)
       setActiveSeasonName(activeSeason.name)
       setActiveSeasonId(activeSeason.id)
       const { data: memberships } = await supabase.from('season_athletes').select('athlete_id, full_name, group_name, day, mountain, coach_name').eq('season_id', activeSeason.id)
@@ -300,6 +303,7 @@ export default function Roster() {
         <AthleteCard
           id={athlete.id}
           name={athlete.full_name}
+          isDemo={athlete.is_demo}
           hasReport={evalCount > 0}
           stats={stats}
           onClick={() => {

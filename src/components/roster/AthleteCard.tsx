@@ -3,6 +3,7 @@ interface AthleteCardProps {
   name: string
   imageUrl?: string
   hasReport?: boolean
+  isDemo?: boolean
   stats: {
     label: string
     value: string
@@ -11,7 +12,7 @@ interface AthleteCardProps {
   onDelete?: () => void
 }
 
-export default function AthleteCard({ name, imageUrl, hasReport, stats, onClick, onDelete }: AthleteCardProps) {
+export default function AthleteCard({ name, imageUrl, hasReport, isDemo, stats, onClick, onDelete }: AthleteCardProps) {
   return (
     <div 
       className="group overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg active:scale-[0.98]"
@@ -41,6 +42,7 @@ export default function AthleteCard({ name, imageUrl, hasReport, stats, onClick,
         >
           <div className="flex items-center gap-1.5">
             <h3 className="truncate text-base font-semibold tracking-tight text-slate-900 sm:text-lg">{name}</h3>
+            {isDemo && <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-800">Practice</span>}
             {hasReport && (
               <svg className="w-5 h-5 text-green-600 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
                 <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />

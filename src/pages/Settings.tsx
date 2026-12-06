@@ -1,12 +1,15 @@
 import { useState, useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { supabase } from '../lib/supabase'
 import LoadingSpinner from '../components/common/LoadingSpinner'
 
 export default function Settings() {
   const { coach, setCoach } = useAuth()
+  const navigate = useNavigate()
   const [fullName, setFullName] = useState('')
   const [saving, setSaving] = useState(false)
+  const [deletingAccount, setDeletingAccount] = useState(false)
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
 
   useEffect(() => {
@@ -43,6 +46,29 @@ export default function Settings() {
       setMessage({ type: 'error', text: 'Failed to update profile. Please try again.' })
     } finally {
       setSaving(false)
+    }
+  }
+
+  async function handleDeleteAccount() {
+    if (!coach || deletingAccount) return
+    const confirmed = window.confirm(
+      'Delete your account permanently? You will lose sign-in access. Your profile will be anonymized, while evaluation and report history needed by administrators will be retained.'
+    )
+    if (!confirmed) return
+
+    setDeletingAccount(true)
+    setMessage(null)
+    try {
+      const { error } = await supabase.functions.invoke('delete-coach-account')
+      if (error) throw error
+      await supabase.auth.signOut()
+      setCoach(null)
+      navigate('/login', { replace: true })
+    } catch (err) {
+      console.error('Error deleting account:', err)
+      setMessage({ type: 'error', text: err instanceof Error ? err.message : 'Could not delete the account. Please try again.' })
+    } finally {
+      setDeletingAccount(false)
     }
   }
 
@@ -161,6 +187,21 @@ export default function Settings() {
           </div>
         </form>
       </div>
+
+      <section className="mt-8 rounded-lg border border-red-200 bg-white p-6 shadow-sm">
+        <h2 className="text-lg font-semibold text-red-800">Delete account</h2>
+        <p className="mt-2 text-sm text-gray-600">
+          This removes your sign-in access and anonymizes your coach profile. Existing evaluations and reports are retained for administrators.
+        </p>
+        <button
+          type="button"
+          onClick={handleDeleteAccount}
+          disabled={deletingAccount}
+          className="mt-4 min-h-11 rounded-lg bg-red-700 px-5 py-2 font-medium text-white hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {deletingAccount ? 'Deleting account…' : 'Delete My Account'}
+        </button>
+      </section>
     </div>
   )
 }

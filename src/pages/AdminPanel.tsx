@@ -103,6 +103,7 @@ export default function AdminPanel() {
     const { data: athletesData } = await supabase
       .from('athletes')
       .select('*')
+      .eq('is_demo', false)
       .order('full_name')
     
     if (athletesData) setAthletes(athletesData)
@@ -119,6 +120,7 @@ export default function AdminPanel() {
     const { data: reportCardsData } = await supabase
       .from('report_cards')
       .select('*')
+      .eq('is_demo', false)
       .order('created_at', { ascending: false })
     
     if (reportCardsData) {
@@ -135,6 +137,7 @@ export default function AdminPanel() {
     const { data: evaluationsData } = await supabase
       .from('evaluations')
       .select('*')
+      .eq('is_demo', false)
       .order('created_at', { ascending: false })
     
     if (evaluationsData) {
@@ -454,6 +457,21 @@ export default function AdminPanel() {
     else loadData()
   }
 
+  async function deleteAthlete(athlete: Athlete) {
+    if (!confirm(`Permanently delete ${athlete.full_name}? This removes their season and roster entries. Athletes with evaluation history must be archived instead.`)) return
+    const { error } = await supabase.rpc('admin_delete_athlete', { p_athlete_id: athlete.id })
+    if (error) {
+      alert(`Could not delete athlete: ${error.message}`)
+      return
+    }
+    setSelectedAthletes((current) => {
+      const next = new Set(current)
+      next.delete(athlete.id)
+      return next
+    })
+    await loadData()
+  }
+
   async function deleteReportCard(reportCardId: string) {
     if (!confirm('Are you sure you want to delete this report card?')) return
 
@@ -711,10 +729,11 @@ export default function AdminPanel() {
                         <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                           <button
                             onClick={() => archiveAthlete(athlete.id)}
-                            className="text-red-600 hover:text-red-900"
+                            className="mr-4 text-amber-700 hover:text-amber-900"
                           >
                             Archive
                           </button>
+                          <button onClick={() => deleteAthlete(athlete)} className="text-red-600 hover:text-red-900">Delete</button>
                         </td>
                       </tr>
                     ))}
@@ -756,10 +775,11 @@ export default function AdminPanel() {
                       <div className="mt-3 pl-7">
                         <button
                           onClick={() => archiveAthlete(athlete.id)}
-                          className="w-full py-2.5 px-4 bg-red-50 text-red-600 text-sm font-medium rounded hover:bg-red-100 min-h-[44px]"
+                          className="w-full py-2.5 px-4 bg-amber-50 text-amber-800 text-sm font-medium rounded hover:bg-amber-100 min-h-[44px]"
                         >
                           Archive
                         </button>
+                        <button onClick={() => deleteAthlete(athlete)} className="mt-2 w-full py-2.5 px-4 bg-red-50 text-red-700 text-sm font-medium rounded hover:bg-red-100 min-h-[44px]">Delete</button>
                       </div>
                     </div>
                   ))}

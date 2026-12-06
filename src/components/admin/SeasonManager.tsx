@@ -66,7 +66,7 @@ export default function SeasonManager() {
   async function downloadSeasonEvaluations(season: Season) {
     const { data, error: downloadError } = await supabase.from('evaluations')
       .select('id, athlete_id, coach_id, skill_scores, notes, group_name, program_type, category_notes, created_at, athletes(full_name), coaches(full_name)')
-      .eq('season_id', season.id).order('created_at')
+      .eq('season_id', season.id).eq('is_demo', false).order('created_at')
     if (downloadError) { setError(downloadError.message); return }
     const quote = (value: unknown) => `"${String(value ?? '').replace(/"/g, '""')}"`
     const rows = [

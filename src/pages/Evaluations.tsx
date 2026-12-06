@@ -158,7 +158,7 @@ export default function Evaluations() {
         {/* Header */}
         <div className="flex justify-between items-center gap-3 mb-6">
           <div>
-            <h2 className="text-2xl font-bold tracking-tight text-gray-900">{athlete.full_name}</h2>
+            <div className="flex flex-wrap items-center gap-2"><h2 className="text-2xl font-bold tracking-tight text-gray-900">{athlete.full_name}</h2>{athlete.is_demo && <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800">Practice athlete</span>}</div>
             <p className="text-gray-500 text-sm">
               {evaluations.length} evaluation{evaluations.length !== 1 ? 's' : ''}
             </p>

@@ -17,6 +17,7 @@ export interface Athlete {
   mountain?: string
   coach_name?: string
   is_archived?: boolean
+  is_demo?: boolean
   archived_at?: string | null
   metadata?: {
     first_name?: string
